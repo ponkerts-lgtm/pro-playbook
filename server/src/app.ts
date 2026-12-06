@@ -1,3 +1,6 @@
+import { existsSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
+import { fileURLToPath } from 'node:url';
 import cookieParser from 'cookie-parser';
 import cors from 'cors';
 import express, { type Express } from 'express';
@@ -41,6 +44,17 @@ export function createApp(db: DatabaseClient, config: AppConfig): Express {
   app.use('/api/v1/auth', createAuthRouter(db, config, requireAuth));
   app.use('/api/v1/orgs', createOrgRouter(db, requireAuth));
   app.use('/api/v1/orgs', createPlaybookRouter(db, requireAuth));
+
+  // In production (or after `npm run build`), serve the compiled React frontend from `dist/`
+  // so the entire full-stack app can be deployed as a single URL with zero CORS/cookie friction.
+  const __dirname = dirname(fileURLToPath(import.meta.url));
+  const distDir = resolve(__dirname, '../../dist');
+  if (config.NODE_ENV === 'production' && existsSync(join(distDir, 'index.html'))) {
+    app.use(express.static(distDir));
+    app.get(/^(?!\/api(?:\/|$)|\/health$|\/ready$).*/, (_req, res) => {
+      res.sendFile(join(distDir, 'index.html'));
+    });
+  }
 
   app.use(notFoundMiddleware);
   app.use(errorMiddleware);
