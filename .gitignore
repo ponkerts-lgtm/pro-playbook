@@ -1,0 +1,8 @@
+node_modules/
+dist/
+dist-server/
+data/*.sqlite*
+.env
+.vscode/
+.DS_Store
+*.log
