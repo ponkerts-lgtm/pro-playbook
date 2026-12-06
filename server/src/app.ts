@@ -48,8 +48,13 @@ export function createApp(db: DatabaseClient, config: AppConfig): Express {
   // In production (or after `npm run build`), serve the compiled React frontend from `dist/`
   // so the entire full-stack app can be deployed as a single URL with zero CORS/cookie friction.
   const __dirname = dirname(fileURLToPath(import.meta.url));
-  const distDir = resolve(__dirname, '../../dist');
-  if (config.NODE_ENV === 'production' && existsSync(join(distDir, 'index.html'))) {
+  const distCandidates = [
+    resolve(__dirname, '../dist'),
+    resolve(__dirname, '../../dist'),
+    resolve(process.cwd(), 'dist'),
+  ];
+  const distDir = distCandidates.find((dir) => existsSync(join(dir, 'index.html')));
+  if (config.NODE_ENV === 'production' && distDir) {
     app.use(express.static(distDir));
     app.get(/^(?!\/api(?:\/|$)|\/health$|\/ready$).*/, (_req, res) => {
       res.sendFile(join(distDir, 'index.html'));

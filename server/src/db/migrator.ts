@@ -1,10 +1,16 @@
-import { readdirSync, readFileSync } from 'node:fs';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import type { DatabaseClient } from './types.js';
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const DEFAULT_MIGRATIONS_ROOT = resolve(__dirname, '../../migrations');
+const MIGRATION_CANDIDATES = [
+  resolve(__dirname, '../../migrations'),
+  resolve(__dirname, '../../server/migrations'),
+  resolve(process.cwd(), 'server/migrations'),
+];
+const DEFAULT_MIGRATIONS_ROOT =
+  MIGRATION_CANDIDATES.find((dir) => existsSync(dir)) ?? MIGRATION_CANDIDATES[2];
 
 interface MigrationRow {
   version: string;
