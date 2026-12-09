@@ -92,6 +92,8 @@ export function CounterPlayBuilderModal({
             perspective={form.perspective}
             onPerspectiveChange={form.setPerspective}
             name={form.name}
+            nameError={form.nameError}
+            nameInputRef={form.nameInputRef}
             onNameChange={form.setName}
             secondaryText={form.secondaryText}
             onSecondaryTextChange={form.setSecondaryText}

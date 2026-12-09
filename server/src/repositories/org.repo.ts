@@ -96,6 +96,29 @@ export async function listMembersForOrganization(
   return res.rows;
 }
 
+export async function countOrganizationOwners(
+  db: SqlExecutor,
+  organizationId: string
+): Promise<number> {
+  const row = await db.queryOne<{ count: number | string }>(
+    "SELECT COUNT(*) AS count FROM organization_members WHERE organization_id = $1 AND role = 'owner'",
+    [organizationId]
+  );
+  return Number(row?.count ?? 0);
+}
+
+export async function deleteOrganizationMember(
+  db: SqlExecutor,
+  organizationId: string,
+  userId: string
+): Promise<number> {
+  const res = await db.execute(
+    'DELETE FROM organization_members WHERE organization_id = $1 AND user_id = $2',
+    [organizationId, userId]
+  );
+  return res.rowCount;
+}
+
 export async function insertDefaultSettings(
   db: SqlExecutor,
   params: {

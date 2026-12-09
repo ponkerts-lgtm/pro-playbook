@@ -12,6 +12,11 @@ const envSchema = z.object({
   SESSION_TTL_DAYS: z.coerce.number().int().min(1).max(365).default(30),
   SESSION_SHORT_TTL_HOURS: z.coerce.number().int().min(1).max(168).default(8),
   SESSION_IDLE_TIMEOUT_MINUTES: z.coerce.number().int().min(1).max(1440).default(30),
+  PASSWORD_RESET_TTL_MINUTES: z.coerce.number().int().min(5).max(120).default(15),
+  ALLOW_INLINE_RESET_CODE: z
+    .string()
+    .optional()
+    .transform((v) => (v === undefined ? undefined : v === 'true' || v === '1')),
   COOKIE_SECURE: z
     .string()
     .optional()

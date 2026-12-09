@@ -8,6 +8,7 @@ export interface KeyboardShortcutHandlers {
   onRestart?: () => void;
   onToggleDefense?: () => void;
   onToggleDrawMode?: () => void;
+  onToggleEraser?: () => void;
   onTogglePresent?: () => void;
   onEscape?: () => void;
 }
@@ -20,6 +21,7 @@ export function useKeyboardShortcuts({
   onRestart,
   onToggleDefense,
   onToggleDrawMode,
+  onToggleEraser,
   onTogglePresent,
   onEscape,
 }: KeyboardShortcutHandlers): void {
@@ -51,6 +53,8 @@ export function useKeyboardShortcuts({
         onToggleDefense?.();
       } else if (e.key === 'm' || e.key === 'M') {
         onToggleDrawMode?.();
+      } else if (e.key === 'e' || e.key === 'E') {
+        onToggleEraser?.();
       } else if (e.key === 'f' || e.key === 'F') {
         onTogglePresent?.();
       }
@@ -66,6 +70,7 @@ export function useKeyboardShortcuts({
     onRestart,
     onToggleDefense,
     onToggleDrawMode,
+    onToggleEraser,
     onTogglePlay,
     onTogglePresent,
   ]);

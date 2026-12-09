@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import type {
   BuilderToolMode,
   CounterPerspective,
@@ -42,6 +42,8 @@ export function useBuilderForm({
   const [courtMode, setCourtMode] = useState<CourtMode>('half');
   const [perspective, setPerspective] = useState<CounterPerspective>('offense');
   const [name, setName] = useState('');
+  const [nameError, setNameError] = useState<string | null>(null);
+  const nameInputRef = useRef<HTMLInputElement>(null);
   const [secondaryText, setSecondaryText] = useState('');
   const [whyItWorks, setWhyItWorks] = useState('');
   const [mode, setMode] = useState<BuilderToolMode>('move');
@@ -55,12 +57,18 @@ export function useBuilderForm({
     setCourtMode(draft.courtMode);
     setPerspective(draft.perspective);
     setName(draft.name);
+    setNameError(null);
     setSecondaryText(draft.secondaryText);
     setWhyItWorks(draft.whyItWorks);
     setSteps(draft.steps);
     setMode('move');
     setStepIdx(0);
   }, [isOpen, isPlayMode, play, editingItem]);
+
+  const handleNameChange = (val: string) => {
+    setName(val);
+    if (nameError && val.trim()) setNameError(null);
+  };
 
   const currentStep = steps[stepIdx] || steps[0];
 
@@ -111,9 +119,14 @@ export function useBuilderForm({
   const handleSave = () => {
     const trimmedName = name.trim();
     if (!trimmedName) {
-      showToast(isPlayMode ? 'Enter a Play Name' : 'Enter a Counter Name');
+      const msg = isPlayMode
+        ? 'Enter a play name before saving.'
+        : 'Enter a counter name before saving.';
+      setNameError(msg);
+      nameInputRef.current?.focus();
       return;
     }
+    setNameError(null);
 
     if (isPlayMode) {
       onSavePlay(
@@ -150,7 +163,9 @@ export function useBuilderForm({
     perspective,
     setPerspective,
     name,
-    setName,
+    nameError,
+    nameInputRef,
+    setName: handleNameChange,
     secondaryText,
     setSecondaryText,
     whyItWorks,

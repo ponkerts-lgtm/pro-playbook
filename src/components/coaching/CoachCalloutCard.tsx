@@ -62,6 +62,7 @@ export interface CoachCalloutCardProps {
   stepIndex: number;
   totalSteps: number;
   activeCounter: CounterPlay | null;
+  canEdit?: boolean;
   onEditPlay: (play: Play) => void;
   onDeletePlay: (play: Play) => void;
   onEditCounter: (counter: CounterPlay) => void;
@@ -74,6 +75,7 @@ export function CoachCalloutCard({
   stepIndex,
   totalSteps,
   activeCounter,
+  canEdit = true,
   onEditPlay,
   onDeletePlay,
   onEditCounter,
@@ -96,7 +98,7 @@ export function CoachCalloutCard({
       <div className="flex flex-wrap items-center justify-between gap-2 min-w-0">
         <span className="text-xs font-medium text-ink-muted tabular-nums">{stepMeta}</span>
 
-        {!activeCounter && activePlay.isCustom && (
+        {canEdit && !activeCounter && activePlay.isCustom && (
           <InlineEditDeleteActions
             isConfirming={confirmDelete === 'play'}
             confirmLabel="Delete play"
@@ -133,7 +135,7 @@ export function CoachCalloutCard({
               {isDef ? 'Defensive Breaker' : 'Offensive Counter'}
             </Badge>
 
-            {activeCounter.isCustom && (
+            {canEdit && activeCounter.isCustom && (
               <InlineEditDeleteActions
                 isConfirming={confirmDelete === 'counter'}
                 confirmLabel="Confirm"

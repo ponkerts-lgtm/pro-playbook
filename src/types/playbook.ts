@@ -119,7 +119,10 @@ export interface StrokePoint {
   ny: number;
 }
 
+export type DryEraseTool = 'marker' | 'eraser';
+
 export interface DryEraseStroke {
+  tool?: DryEraseTool;
   color: string;
   width: number;
   points: StrokePoint[];

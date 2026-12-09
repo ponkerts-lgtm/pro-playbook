@@ -1,5 +1,21 @@
 import React, { useState } from 'react';
-import { Button, SegmentedControl } from '../ui';
+import {
+  extractApiErrors,
+  validateEmailField,
+  validateNewPassword,
+  validatePasswordConfirmation,
+  validateRequiredText,
+} from '../../helpers/formValidation';
+import {
+  Button,
+  FieldError,
+  getFieldInputClass,
+  PasswordInput,
+  PasswordStrengthMeter,
+  SegmentedControl,
+} from '../ui';
+import { ForgotPasswordForm } from './ForgotPasswordForm';
+import { ConfirmPasswordField, RegisterProfileFields } from './RegisterFields';
 
 type AuthMode = 'login' | 'register';
 
@@ -7,9 +23,6 @@ const AUTH_MODE_OPTIONS: ReadonlyArray<{ value: AuthMode; label: string }> = [
   { value: 'login', label: 'Sign in' },
   { value: 'register', label: 'Create account' },
 ];
-
-const INPUT_CLASS =
-  'w-full min-w-0 px-3 py-2 rounded-lg bg-subtle border border-hairline text-sm text-ink placeholder:text-ink-muted hover:border-strong focus:bg-panel focus:border-accent focus:outline-none focus:ring-2 focus:ring-accent/20 transition-all';
 
 export interface AuthFormProps {
   loading: boolean;
@@ -26,15 +39,18 @@ export interface AuthFormProps {
 
 export function AuthForm({ loading, onLogin, onRegister, onSuccess }: AuthFormProps) {
   const [mode, setMode] = useState<AuthMode>('login');
+  const [forgotOpen, setForgotOpen] = useState(false);
   const [loginEmail, setLoginEmail] = useState('');
   const [loginPassword, setLoginPassword] = useState('');
   const [registerEmail, setRegisterEmail] = useState('');
   const [registerPassword, setRegisterPassword] = useState('');
-  const [showPassword, setShowPassword] = useState(false);
+  const [confirmPassword, setConfirmPassword] = useState('');
   const [displayName, setDisplayName] = useState('');
   const [teamName, setTeamName] = useState('');
   const [rememberMe, setRememberMe] = useState(false);
-  const [error, setError] = useState<string | null>(null);
+  const [formError, setFormError] = useState<string | null>(null);
+  const [successNotice, setSuccessNotice] = useState<string | null>(null);
+  const [fieldErrors, setFieldErrors] = useState<Record<string, string>>({});
 
   const isRegister = mode === 'register';
   const email = isRegister ? registerEmail : loginEmail;
@@ -42,120 +58,203 @@ export function AuthForm({ loading, onLogin, onRegister, onSuccess }: AuthFormPr
   const setEmail = isRegister ? setRegisterEmail : setLoginEmail;
   const setPassword = isRegister ? setRegisterPassword : setLoginPassword;
 
+  const clearFieldError = (key: string) => {
+    setFieldErrors((prev) => {
+      if (!prev[key]) return prev;
+      const next = { ...prev };
+      delete next[key];
+      return next;
+    });
+  };
+
+  if (forgotOpen) {
+    return (
+      <ForgotPasswordForm
+        initialEmail={loginEmail}
+        onBackToSignIn={() => setForgotOpen(false)}
+        onResetComplete={(recoveredEmail, message) => {
+          setLoginEmail(recoveredEmail);
+          setLoginPassword('');
+          setMode('login');
+          setForgotOpen(false);
+          setFormError(null);
+          setFieldErrors({});
+          setSuccessNotice(message);
+        }}
+      />
+    );
+  }
+
+  const validateClientFields = (): Record<string, string> => {
+    const errors: Record<string, string> = {};
+    const emailErr = validateEmailField(email);
+    if (emailErr) errors.email = emailErr;
+
+    if (!isRegister) {
+      if (!loginPassword) errors.password = 'Enter your password.';
+      return errors;
+    }
+
+    const nameErr = validateRequiredText(displayName, 'Your name');
+    if (nameErr) errors.displayName = nameErr;
+    const pwdErr = validateNewPassword(registerPassword);
+    if (pwdErr) errors.password = pwdErr;
+    const confirmErr = validatePasswordConfirmation(registerPassword, confirmPassword);
+    if (confirmErr) errors.confirmPassword = confirmErr;
+    return errors;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setError(null);
+    setSuccessNotice(null);
+    const clientErrors = validateClientFields();
+    if (Object.keys(clientErrors).length > 0) {
+      setFieldErrors(clientErrors);
+      setFormError(null);
+      return;
+    }
+
+    setFormError(null);
+    setFieldErrors({});
     try {
       if (mode === 'login') {
-        await onLogin(loginEmail, loginPassword, rememberMe);
+        await onLogin(loginEmail.trim(), loginPassword, rememberMe);
       } else {
         await onRegister({
-          email: registerEmail,
+          email: registerEmail.trim(),
           password: registerPassword,
-          displayName,
+          displayName: displayName.trim(),
           teamName: teamName.trim() || undefined,
           rememberMe,
         });
       }
       onSuccess?.();
     } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to authenticate');
+      const parsed = extractApiErrors(err, 'Unable to authenticate. Please try again.');
+      setFormError(parsed.formError || null);
+      setFieldErrors(parsed.fieldErrors);
     }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-4">
+    <form onSubmit={handleSubmit} noValidate className="space-y-4">
       <SegmentedControl
         options={AUTH_MODE_OPTIONS}
         value={mode}
         onChange={(next) => {
           setMode(next);
-          setError(null);
+          setFormError(null);
+          setSuccessNotice(null);
+          setFieldErrors({});
         }}
         ariaLabel="Authentication mode"
         fullWidth
       />
 
-      {error && (
+      {successNotice && (
+        <div
+          role="status"
+          className="px-3 py-2.5 rounded-xl bg-success-soft border border-success/30 text-xs font-medium text-ink"
+        >
+          {successNotice}
+        </div>
+      )}
+
+      {formError && (
         <div
           role="alert"
           className="px-3 py-2.5 rounded-xl bg-defense-soft border border-defense/30 text-xs font-medium text-defense-ink"
         >
-          {error}
+          {formError}
         </div>
       )}
 
       {isRegister && (
-        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-          <label className="block space-y-1.5 min-w-0">
-            <span className="block text-xs font-semibold text-ink-muted">Your name</span>
-            <input
-              type="text"
-              required
-              autoComplete="name"
-              value={displayName}
-              onChange={(e) => setDisplayName(e.target.value)}
-              placeholder="Coach Carter"
-              className={INPUT_CLASS}
-            />
-          </label>
-          <label className="block space-y-1.5 min-w-0">
-            <span className="block text-xs font-semibold text-ink-muted">Team name</span>
-            <input
-              type="text"
-              autoComplete="organization"
-              value={teamName}
-              onChange={(e) => setTeamName(e.target.value)}
-              placeholder="Varsity Squad"
-              className={INPUT_CLASS}
-            />
-          </label>
-        </div>
+        <RegisterProfileFields
+          displayName={displayName}
+          teamName={teamName}
+          fieldErrors={fieldErrors}
+          onChangeDisplayName={(val) => {
+            setDisplayName(val);
+            clearFieldError('displayName');
+          }}
+          onChangeTeamName={(val) => {
+            setTeamName(val);
+            clearFieldError('teamName');
+          }}
+        />
       )}
 
-      <label className="block space-y-1.5">
-        <span className="block text-xs font-semibold text-ink-muted">Email</span>
+      <div>
+        <label htmlFor={`${mode}-email-input`} className="block text-xs font-semibold text-ink-muted mb-1.5">
+          Email
+        </label>
         <input
           key={`${mode}-email`}
+          id={`${mode}-email-input`}
           name={`${mode}-email`}
           type="email"
-          required
           autoComplete={isRegister ? 'off' : 'email'}
           value={email}
-          onChange={(e) => setEmail(e.target.value)}
+          onChange={(e) => {
+            setEmail(e.target.value);
+            clearFieldError('email');
+          }}
           placeholder="coach@club.org"
-          className={INPUT_CLASS}
+          aria-invalid={Boolean(fieldErrors.email) || undefined}
+          aria-describedby={fieldErrors.email ? `${mode}-email-err` : undefined}
+          className={getFieldInputClass(Boolean(fieldErrors.email))}
         />
-      </label>
+        <FieldError id={`${mode}-email-err`} message={fieldErrors.email} />
+      </div>
 
-      <div className="space-y-1.5">
-        <div className="flex items-center justify-between gap-2">
+      <div>
+        <div className="flex items-center justify-between gap-2 mb-1.5">
           <label htmlFor={`${mode}-password-input`} className="text-xs font-semibold text-ink-muted">
             Password
           </label>
-          <button
-            type="button"
-            onClick={() => setShowPassword((prev) => !prev)}
-            aria-label={showPassword ? 'Hide password' : 'Show password'}
-            className="text-xs font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
-          >
-            {showPassword ? 'Hide' : 'Show'}
-          </button>
+          {!isRegister && (
+            <button
+              type="button"
+              onClick={() => {
+                setFormError(null);
+                setFieldErrors({});
+                setForgotOpen(true);
+              }}
+              className="text-xs font-medium text-accent-ink hover:underline cursor-pointer"
+            >
+              Forgot password?
+            </button>
+          )}
         </div>
-        <input
+        <PasswordInput
           key={`${mode}-password`}
           id={`${mode}-password-input`}
           name={`${mode}-password`}
-          type={showPassword ? 'text' : 'password'}
-          required
-          minLength={isRegister ? 8 : 1}
           autoComplete={isRegister ? 'new-password' : 'current-password'}
           value={password}
-          onChange={(e) => setPassword(e.target.value)}
+          onChange={(val) => {
+            setPassword(val);
+            clearFieldError('password');
+          }}
           placeholder={isRegister ? 'At least 8 characters' : 'Enter your password'}
-          className={INPUT_CLASS}
+          hasError={Boolean(fieldErrors.password)}
+          ariaDescribedBy={fieldErrors.password ? `${mode}-password-err` : undefined}
         />
+        {isRegister && <PasswordStrengthMeter password={registerPassword} />}
+        <FieldError id={`${mode}-password-err`} message={fieldErrors.password} />
       </div>
+
+      {isRegister && (
+        <ConfirmPasswordField
+          value={confirmPassword}
+          error={fieldErrors.confirmPassword}
+          onChange={(val) => {
+            setConfirmPassword(val);
+            clearFieldError('confirmPassword');
+          }}
+        />
+      )}
 
       <label className="flex items-start gap-2.5 px-3 py-2.5 rounded-xl bg-subtle border border-hairline hover:border-strong transition-colors cursor-pointer">
         <input

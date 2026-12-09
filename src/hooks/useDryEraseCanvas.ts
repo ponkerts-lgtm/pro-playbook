@@ -1,8 +1,18 @@
 import type React from 'react';
-import { useCallback, useEffect, useRef, useState } from 'react';
-import type { DryEraseStroke } from '../types/playbook';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import type { DryEraseStroke, DryEraseTool } from '../types/playbook';
 import { DRY_ERASE_INKS } from '../constants/court';
-import { drawAllStrokesOnCanvas, getNormalizedCanvasPos } from '../helpers/canvasDraw';
+import {
+  drawAllStrokesOnCanvas,
+  ERASER_STROKE_WIDTH,
+  getNormalizedCanvasPos,
+  MARKER_STROKE_WIDTH,
+} from '../helpers/canvasDraw';
+
+export interface EraserCursorPos {
+  x: number;
+  y: number;
+}
 
 export interface DryEraseController {
   canvasRef: React.RefObject<HTMLCanvasElement>;
@@ -10,8 +20,12 @@ export interface DryEraseController {
   drawMode: boolean;
   setDrawMode: (enabled: boolean) => void;
   toggleDrawMode: () => void;
+  tool: DryEraseTool;
+  selectTool: (tool: DryEraseTool) => void;
+  toggleEraser: () => void;
   inkColor: string;
   selectInk: (color: string) => void;
+  eraserCursor: EraserCursorPos | null;
   strokeCount: number;
   undoStroke: () => void;
   clearBoard: () => void;
@@ -20,6 +34,7 @@ export interface DryEraseController {
     onPointerMove: (e: React.PointerEvent<HTMLCanvasElement>) => void;
     onPointerUp: (e: React.PointerEvent<HTMLCanvasElement>) => void;
     onPointerCancel: (e: React.PointerEvent<HTMLCanvasElement>) => void;
+    onPointerLeave: () => void;
   };
 }
 
@@ -28,8 +43,10 @@ export function useDryEraseCanvas(showToast?: (msg: string) => void): DryEraseCo
   const containerRef = useRef<HTMLDivElement>(null);
 
   const [drawMode, setDrawModeState] = useState(false);
+  const [tool, setTool] = useState<DryEraseTool>('marker');
   const [inkColor, setInkColor] = useState<string>(DRY_ERASE_INKS[0].color);
   const [strokes, setStrokes] = useState<DryEraseStroke[]>([]);
+  const [eraserCursor, setEraserCursor] = useState<EraserCursorPos | null>(null);
 
   const strokesRef = useRef<DryEraseStroke[]>([]);
   const currentStrokeRef = useRef<DryEraseStroke | null>(null);
@@ -38,6 +55,12 @@ export function useDryEraseCanvas(showToast?: (msg: string) => void): DryEraseCo
   useEffect(() => {
     strokesRef.current = strokes;
   }, [strokes]);
+
+  useEffect(() => {
+    if (!drawMode || tool !== 'eraser') {
+      setEraserCursor(null);
+    }
+  }, [drawMode, tool]);
 
   const redrawAllStrokes = useCallback(() => {
     drawAllStrokesOnCanvas(
@@ -90,32 +113,69 @@ export function useDryEraseCanvas(showToast?: (msg: string) => void): DryEraseCo
 
   const toggleDrawMode = useCallback(() => setDrawMode(!drawMode), [drawMode, setDrawMode]);
 
+  const selectTool = useCallback(
+    (nextTool: DryEraseTool) => {
+      setTool(nextTool);
+      if (!drawMode) {
+        setDrawModeState(true);
+        showToast?.(nextTool === 'eraser' ? 'Eraser active' : 'Marker active');
+      }
+    },
+    [drawMode, showToast]
+  );
+
+  const toggleEraser = useCallback(() => {
+    if (drawMode && tool === 'eraser') {
+      setTool('marker');
+      showToast?.('Marker active');
+      return;
+    }
+    setTool('eraser');
+    setDrawModeState(true);
+    showToast?.('Eraser active');
+  }, [drawMode, showToast, tool]);
+
   const selectInk = useCallback(
     (color: string) => {
       setInkColor(color);
+      setTool('marker');
       if (!drawMode) setDrawMode(true);
     },
     [drawMode, setDrawMode]
+  );
+
+  const updateCursorPreview = useCallback(
+    (e: React.PointerEvent<HTMLCanvasElement>) => {
+      if (!drawMode || tool !== 'eraser' || !canvasRef.current) return;
+      const rect = canvasRef.current.getBoundingClientRect();
+      setEraserCursor({ x: e.clientX - rect.left, y: e.clientY - rect.top });
+    },
+    [drawMode, tool]
   );
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
       if (!drawMode || !canvasRef.current) return;
       e.preventDefault();
+      updateCursorPreview(e);
+      if (tool === 'eraser' && strokesRef.current.length === 0) return;
+
       e.currentTarget.setPointerCapture(e.pointerId);
       isDrawingRef.current = true;
       currentStrokeRef.current = {
+        tool,
         color: inkColor,
-        width: 3.2,
+        width: tool === 'eraser' ? ERASER_STROKE_WIDTH : MARKER_STROKE_WIDTH,
         points: [getNormalizedCanvasPos(canvasRef.current, e)],
       };
       redrawAllStrokes();
     },
-    [drawMode, inkColor, redrawAllStrokes]
+    [drawMode, inkColor, redrawAllStrokes, tool, updateCursorPreview]
   );
 
   const handlePointerMove = useCallback(
     (e: React.PointerEvent<HTMLCanvasElement>) => {
+      updateCursorPreview(e);
       if (!isDrawingRef.current || !currentStrokeRef.current || !canvasRef.current) return;
       e.preventDefault();
       const pt = getNormalizedCanvasPos(canvasRef.current, e);
@@ -125,10 +185,11 @@ export function useDryEraseCanvas(showToast?: (msg: string) => void): DryEraseCo
       pts.push(pt);
       redrawAllStrokes();
     },
-    [redrawAllStrokes]
+    [redrawAllStrokes, updateCursorPreview]
   );
 
   const handlePointerUp = useCallback((e: React.PointerEvent<HTMLCanvasElement>) => {
+    if (e.pointerType === 'touch') setEraserCursor(null);
     if (!isDrawingRef.current) return;
     isDrawingRef.current = false;
 
@@ -141,30 +202,62 @@ export function useDryEraseCanvas(showToast?: (msg: string) => void): DryEraseCo
     if (finished) setStrokes((prev) => [...prev, finished]);
   }, []);
 
+  const handlePointerLeave = useCallback(() => {
+    setEraserCursor(null);
+  }, []);
+
   const undoStroke = useCallback(() => setStrokes((prev) => prev.slice(0, -1)), []);
 
   const clearBoard = useCallback(() => {
     currentStrokeRef.current = null;
     setStrokes([]);
+    setTool('marker');
     showToast?.('Board wiped clean');
   }, [showToast]);
 
-  return {
-    canvasRef,
-    containerRef,
-    drawMode,
-    setDrawMode,
-    toggleDrawMode,
-    inkColor,
-    selectInk,
-    strokeCount: strokes.length,
-    undoStroke,
-    clearBoard,
-    pointerHandlers: {
+  const pointerHandlers = useMemo(
+    () => ({
       onPointerDown: handlePointerDown,
       onPointerMove: handlePointerMove,
       onPointerUp: handlePointerUp,
       onPointerCancel: handlePointerUp,
-    },
-  };
+      onPointerLeave: handlePointerLeave,
+    }),
+    [handlePointerDown, handlePointerLeave, handlePointerMove, handlePointerUp]
+  );
+
+  return useMemo(
+    () => ({
+      canvasRef,
+      containerRef,
+      drawMode,
+      setDrawMode,
+      toggleDrawMode,
+      tool,
+      selectTool,
+      toggleEraser,
+      inkColor,
+      selectInk,
+      eraserCursor,
+      strokeCount: strokes.length,
+      undoStroke,
+      clearBoard,
+      pointerHandlers,
+    }),
+    [
+      clearBoard,
+      drawMode,
+      eraserCursor,
+      inkColor,
+      pointerHandlers,
+      selectInk,
+      selectTool,
+      setDrawMode,
+      strokes.length,
+      toggleDrawMode,
+      toggleEraser,
+      tool,
+      undoStroke,
+    ]
+  );
 }

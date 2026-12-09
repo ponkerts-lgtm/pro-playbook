@@ -6,6 +6,7 @@ export interface CounterPlaysBarProps {
   activeCounterId: string | null;
   onSelectCounter: (id: string | null) => void;
   onAddCounter: () => void;
+  canEdit?: boolean;
 }
 
 export function CounterPlaysBar({
@@ -13,6 +14,7 @@ export function CounterPlaysBar({
   activeCounterId,
   onSelectCounter,
   onAddCounter,
+  canEdit = true,
 }: CounterPlaysBarProps) {
   return (
     <div
@@ -65,15 +67,17 @@ export function CounterPlaysBar({
         );
       })}
 
-      <button
-        type="button"
-        onClick={onAddCounter}
-        title="Add offensive counter or defensive breaker"
-        aria-label="Add counter play"
-        className="snap-start w-8 h-8 rounded-lg inline-flex items-center justify-center text-ink-secondary border border-transparent hover:bg-panel hover:border-hairline hover:text-ink hover:shadow-panel transition-all duration-150 shrink-0 cursor-pointer"
-      >
-        <PlusIcon className="w-4 h-4" />
-      </button>
+      {canEdit && (
+        <button
+          type="button"
+          onClick={onAddCounter}
+          title="Add offensive counter or defensive breaker"
+          aria-label="Add counter play"
+          className="snap-start w-8 h-8 rounded-lg inline-flex items-center justify-center text-ink-secondary border border-transparent hover:bg-panel hover:border-hairline hover:text-ink hover:shadow-panel transition-all duration-150 shrink-0 cursor-pointer"
+        >
+          <PlusIcon className="w-4 h-4" />
+        </button>
+      )}
     </div>
   );
 }

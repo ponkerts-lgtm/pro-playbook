@@ -18,6 +18,7 @@ export interface CourtWorkspaceProps {
   dryErase: DryEraseController;
   onAddCounter: () => void;
   onOpenMobilePlaybook?: () => void;
+  canEdit?: boolean;
 }
 
 export function CourtWorkspace({
@@ -28,6 +29,7 @@ export function CourtWorkspace({
   dryErase,
   onAddCounter,
   onOpenMobilePlaybook,
+  canEdit = true,
 }: CourtWorkspaceProps) {
   const { courtTheme, courtAppearance, showDefense, showDiagrams } = useStudioDisplay();
 
@@ -78,6 +80,7 @@ export function CourtWorkspace({
             activeCounterId={playbook.counterId}
             onSelectCounter={playbook.selectCounter}
             onAddCounter={onAddCounter}
+            canEdit={canEdit}
           />
 
           <BoardToolbar
@@ -91,6 +94,7 @@ export function CourtWorkspace({
             onUpdateRosterLabel={playbook.updateRosterLabel}
             drawMode={dryErase.drawMode}
             onToggleDrawMode={dryErase.toggleDrawMode}
+            canEdit={canEdit}
           />
         </div>
       )}

@@ -28,6 +28,7 @@ export interface AppHeaderProps {
   onOpenShortcuts: () => void;
   onOpenMobilePlaybook: () => void;
   cloudLabel?: string | null;
+  canEdit?: boolean;
   onOpenCloudAccount: () => void;
 }
 
@@ -47,6 +48,7 @@ export function AppHeader({
   onOpenShortcuts,
   onOpenMobilePlaybook,
   cloudLabel,
+  canEdit = true,
   onOpenCloudAccount,
 }: AppHeaderProps) {
   return (
@@ -148,6 +150,7 @@ export function AppHeader({
             onExportJson={onExportJson}
             onImportJson={onImportJson}
             onOpenShortcuts={onOpenShortcuts}
+            canEdit={canEdit}
           />
 
           <button

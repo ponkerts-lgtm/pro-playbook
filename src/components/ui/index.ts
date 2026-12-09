@@ -9,4 +9,12 @@ export type { SegmentedControlProps, SegmentedOption } from './SegmentedControl'
 export { Modal } from './Modal';
 export type { ModalProps } from './Modal';
 export { ToastContainer } from './ToastContainer';
+export {
+  FieldError,
+  getFieldInputClass,
+  PasswordInput,
+  PasswordStrengthMeter,
+} from './FormField';
+export type { PasswordInputProps } from './FormField';
 export * from './Icons';
+export * from './FormIcons';

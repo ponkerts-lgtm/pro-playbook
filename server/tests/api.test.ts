@@ -16,7 +16,7 @@ test('Pro Coaches Playbook backend: migrations, auth, RBAC, IDOR, validation, id
   });
   const db = createDatabase(config);
   const applied = await runMigrations(db);
-  assert.deepEqual(applied, ['001_initial_schema', '002_session_timeouts']);
+  assert.deepEqual(applied, ['001_initial_schema', '002_session_timeouts', '003_password_resets']);
 
   const reapplied = await runMigrations(db);
   assert.deepEqual(reapplied, []);
@@ -275,7 +275,8 @@ test('Pro Coaches Playbook backend: migrations, auth, RBAC, IDOR, validation, id
     const afterLogout = await rememberedClient.request('GET', '/api/v1/auth/me');
     assert.equal(afterLogout.status, 401);
 
-    // 12. Reversible migration rollbacks (002 -> 001)
+    // 12. Reversible migration rollbacks (003 -> 002 -> 001)
+    assert.equal(await rollbackLastMigration(db), '003_password_resets');
     assert.equal(await rollbackLastMigration(db), '002_session_timeouts');
     assert.equal(await rollbackLastMigration(db), '001_initial_schema');
   } finally {

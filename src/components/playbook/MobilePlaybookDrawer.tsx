@@ -1,6 +1,7 @@
 import React from 'react';
 import type { FilterGroup } from '../../types/playbook';
-import { Button, CloseIcon, PlusIcon, SegmentedControl } from '../ui';
+import { Badge, Button, CloseIcon, PlusIcon, SegmentedControl } from '../ui';
+import { PlaybookSearchInput } from './PlaybookSearchInput';
 
 export interface MobilePlaybookDrawerProps {
   isOpen: boolean;
@@ -8,6 +9,9 @@ export interface MobilePlaybookDrawerProps {
   filterOptions: ReadonlyArray<{ value: FilterGroup; label: string }>;
   filterGroup: FilterGroup;
   onFilterChange: (group: FilterGroup) => void;
+  searchQuery: string;
+  onSearchChange: (query: string) => void;
+  canEdit?: boolean;
   onClose: () => void;
   onNewPlay: () => void;
   children: React.ReactNode;
@@ -19,11 +23,16 @@ export function MobilePlaybookDrawer({
   filterOptions,
   filterGroup,
   onFilterChange,
+  searchQuery,
+  onSearchChange,
+  canEdit = true,
   onClose,
   onNewPlay,
   children,
 }: MobilePlaybookDrawerProps) {
   if (!isOpen) return null;
+
+  const hasSearch = Boolean(searchQuery.trim());
 
   return (
     <div
@@ -44,29 +53,33 @@ export function MobilePlaybookDrawer({
             </span>
           </div>
           <div className="flex items-center gap-1.5">
-            <Button
-              variant="offenseSubtle"
-              size="xs"
-              onClick={() => {
-                onClose();
-                onNewPlay();
-              }}
-            >
-              <PlusIcon className="w-3.5 h-3.5" />
-              <span>New</span>
-            </Button>
+            {canEdit ? (
+              <Button
+                variant="offenseSubtle"
+                size="xs"
+                onClick={() => {
+                  onClose();
+                  onNewPlay();
+                }}
+              >
+                <PlusIcon className="w-3.5 h-3.5" />
+                <span>New</span>
+              </Button>
+            ) : (
+              <Badge tone="neutral">View-only</Badge>
+            )}
             <button
               type="button"
               onClick={onClose}
               aria-label="Close playbook library"
-              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle transition-colors"
+              className="w-8 h-8 rounded-lg inline-flex items-center justify-center text-ink-muted hover:text-ink hover:bg-subtle transition-colors cursor-pointer"
             >
               <CloseIcon className="w-4 h-4" />
             </button>
           </div>
         </div>
 
-        <div className="p-3 shrink-0">
+        <div className="p-3 space-y-2 shrink-0">
           <SegmentedControl
             options={filterOptions}
             value={filterGroup}
@@ -74,22 +87,39 @@ export function MobilePlaybookDrawer({
             ariaLabel="Mobile playbook filter"
             fullWidth
           />
+          <PlaybookSearchInput
+            value={searchQuery}
+            onChange={onSearchChange}
+            ariaLabel="Search mobile playbook"
+          />
         </div>
 
         {playCount === 0 ? (
           <div className="px-5 py-10 text-center space-y-3">
-            <p className="text-[13px] text-ink-muted">No custom plays yet.</p>
-            <Button
-              variant="primary"
-              size="sm"
-              onClick={() => {
-                onClose();
-                onNewPlay();
-              }}
-            >
-              <PlusIcon className="w-3.5 h-3.5" />
-              <span>Create Custom Play</span>
-            </Button>
+            <p className="text-[13px] text-ink-muted">
+              {hasSearch ? `No plays match "${searchQuery.trim()}".` : 'No custom plays yet.'}
+            </p>
+            <div className="flex flex-col items-center gap-2">
+              {hasSearch ? (
+                <Button variant="secondary" size="sm" onClick={() => onSearchChange('')}>
+                  Clear search
+                </Button>
+              ) : (
+                canEdit && (
+                  <Button
+                    variant="primary"
+                    size="sm"
+                    onClick={() => {
+                      onClose();
+                      onNewPlay();
+                    }}
+                  >
+                    <PlusIcon className="w-3.5 h-3.5" />
+                    <span>Create Custom Play</span>
+                  </Button>
+                )
+              )}
+            </div>
           </div>
         ) : (
           <div className="flex-1 overflow-y-auto px-2.5 pb-4 space-y-1">{children}</div>

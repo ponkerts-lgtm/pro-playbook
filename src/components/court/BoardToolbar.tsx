@@ -17,6 +17,7 @@ export interface BoardToolbarProps {
   onUpdateRosterLabel: (id: PlayerId, label: string) => void;
   drawMode: boolean;
   onToggleDrawMode: () => void;
+  canEdit?: boolean;
 }
 
 export function BoardToolbar({
@@ -30,6 +31,7 @@ export function BoardToolbar({
   onUpdateRosterLabel,
   drawMode,
   onToggleDrawMode,
+  canEdit = true,
 }: BoardToolbarProps) {
   const { open: displayOpen, toggle: toggleDisplay, containerRef } = useDismissiblePopover();
   const { courtAppearance, showDefense, showDiagrams, themePreference, uiAccent } =
@@ -92,6 +94,7 @@ export function BoardToolbar({
             onToggleMirror={onToggleMirror}
             rosterLabels={rosterLabels}
             onUpdateRosterLabel={onUpdateRosterLabel}
+            canEdit={canEdit}
           />
         )}
       </div>

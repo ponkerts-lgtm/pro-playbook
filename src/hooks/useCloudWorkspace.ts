@@ -216,6 +216,25 @@ export function useCloudWorkspace(params: {
     [activeOrg, showToast, user]
   );
 
+  const removeMember = useCallback(
+    async (userId: string) => {
+      if (!user || !activeOrg) return;
+      const res = await apiClient.removeMember(activeOrg.id, userId);
+      setMembers(res.members);
+      showToast('Removed member from team');
+    },
+    [activeOrg, showToast, user]
+  );
+
+  const changePassword = useCallback(
+    async (currentPassword: string, newPassword: string) => {
+      const res = await apiClient.changePassword({ currentPassword, newPassword });
+      showToast('Password updated');
+      return res.message;
+    },
+    [showToast]
+  );
+
   const entitySync = useCloudEntitySync({
     user,
     activeOrg,
@@ -246,6 +265,8 @@ export function useCloudWorkspace(params: {
     switchTeam,
     loadMembers,
     inviteMember,
+    removeMember,
+    changePassword,
     ...entitySync,
   };
 }

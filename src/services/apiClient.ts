@@ -6,64 +6,67 @@ import type {
   RosterLabels,
 } from '../types/playbook';
 import type { UiAccent, UiThemePreference } from '../hooks/useUiTheme';
+import type {
+  ApiValidationIssue,
+  CloudMember,
+  CloudOrganization,
+  CloudSessionMeta,
+  CloudStudioBootstrap,
+  CloudUser,
+  OrgRole,
+  PasswordResetRequestResponse,
+} from './apiClient.types';
 
-export type OrgRole = 'owner' | 'coach' | 'player';
-
-export interface CloudSessionMeta {
-  expiresAt: string;
-  rememberMe: boolean;
-  idleTimeoutMinutes: number;
-  lastActiveAt: string;
-}
-
-export interface CloudUser {
-  id: string;
-  email: string;
-  displayName: string;
-  uiThemePreference: UiThemePreference;
-  uiAccent: UiAccent;
-  createdAt: string;
-}
-
-export interface CloudOrganization {
-  id: string;
-  name: string;
-  slug: string;
-  role: OrgRole;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface CloudMember {
-  user_id: string;
-  email: string;
-  display_name: string;
-  role: OrgRole;
-  created_at: string;
-}
-
-export interface CloudStudioBootstrap {
-  organization: CloudOrganization;
-  settings: {
-    organizationId: string;
-    courtTheme: CourtTheme;
-    courtAppearance: CourtAppearance;
-    rosterLabels: RosterLabels;
-    version: number;
-    updatedAt: string;
-  };
-  plays: Play[];
-  countersByPlay: Record<string, Array<CounterPlay & { playRefId: string }>>;
-}
+export type {
+  ApiValidationIssue,
+  CloudMember,
+  CloudOrganization,
+  CloudSessionMeta,
+  CloudStudioBootstrap,
+  CloudUser,
+  OrgRole,
+  PasswordResetRequestResponse,
+};
 
 export class ApiClientError extends Error {
+  public readonly fieldErrors: Record<string, string>;
+
   constructor(
     public readonly status: number,
     public readonly code: string,
-    message: string
+    message: string,
+    public readonly details: ApiValidationIssue[] = []
   ) {
     super(message);
+    this.fieldErrors = details.reduce<Record<string, string>>((acc, issue) => {
+      if (issue.path && !acc[issue.path]) {
+        acc[issue.path] = issue.message;
+      }
+      return acc;
+    }, {});
   }
+}
+
+interface ApiErrorPayload {
+  error?: {
+    code?: string;
+    message?: string;
+    details?: unknown;
+  };
+}
+
+function parseValidationDetails(raw: unknown): ApiValidationIssue[] {
+  if (!Array.isArray(raw)) return [];
+  return raw
+    .filter(
+      (item): item is { path?: unknown; message?: unknown } =>
+        Boolean(item) && typeof item === 'object'
+    )
+    .map((item) => ({
+      path: typeof item.path === 'string' ? item.path : '',
+      message: typeof item.message === 'string' ? item.message : '',
+    }))
+    .filter((item) => Boolean(item.message));
 }
 
 async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
@@ -82,14 +85,15 @@ async function request<T>(path: string, init: RequestInit = {}): Promise<T> {
     return undefined as T;
   }
 
-  const payload = (await res.json().catch(() => null)) as
-    | { error?: { code?: string; message?: string } }
-    | null;
+  const payload = (await res.json().catch(() => null)) as ApiErrorPayload | null;
 
   if (!res.ok) {
     const code = payload?.error?.code || 'REQUEST_FAILED';
-    const msg = payload?.error?.message || `Request failed (${res.status})`;
-    throw new ApiClientError(res.status, code, msg);
+    const details = parseValidationDetails(payload?.error?.details);
+    const fallbackMessage = payload?.error?.message || `Request failed (${res.status})`;
+    const msg =
+      code === 'VALIDATION_ERROR' && details.length > 0 ? details[0].message : fallbackMessage;
+    throw new ApiClientError(res.status, code, msg, details);
   }
 
   return payload as T;
@@ -153,6 +157,24 @@ export const apiClient = {
       body: JSON.stringify(body),
     }),
 
+  forgotPassword: (email: string) =>
+    request<PasswordResetRequestResponse>('/api/v1/auth/forgot-password', {
+      method: 'POST',
+      body: JSON.stringify({ email }),
+    }),
+
+  resetPassword: (body: { token: string; newPassword: string }) =>
+    request<{ message: string }>('/api/v1/auth/reset-password', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
+  changePassword: (body: { currentPassword: string; newPassword: string }) =>
+    request<{ message: string }>('/api/v1/auth/change-password', {
+      method: 'POST',
+      body: JSON.stringify(body),
+    }),
+
   keepAlive: () =>
     request<{ session: CloudSessionMeta }>('/api/v1/auth/keep-alive', {
       method: 'POST',
@@ -202,6 +224,11 @@ export const apiClient = {
     request<{ members: CloudMember[] }>(`/api/v1/orgs/${orgId}/members`, {
       method: 'POST',
       body: JSON.stringify(body),
+    }),
+
+  removeMember: (orgId: string, userId: string) =>
+    request<{ members: CloudMember[] }>(`/api/v1/orgs/${orgId}/members/${userId}`, {
+      method: 'DELETE',
     }),
 
   upsertPlay: (orgId: string, play: Play) =>

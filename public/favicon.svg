@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 256 256" width="256" height="256" role="img" aria-labelledby="pro-playbook-favicon-title">
+  <title id="pro-playbook-favicon-title">Pro Playbook</title>
+  <path fill="#C84316" fill-rule="evenodd" d="M56 16H200A40 40 0 0 1 240 56V200A40 40 0 0 1 200 240H56A40 40 0 0 1 16 200V56A40 40 0 0 1 56 16ZM52 52V136A76 76 0 0 0 204 136V52H180V136A52 52 0 0 1 76 136V52ZM96 52V144H160V52Z"/>
+  <circle cx="128" cy="96" r="14" fill="#C84316"/>
+</svg>

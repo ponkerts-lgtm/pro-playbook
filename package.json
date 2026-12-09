@@ -13,7 +13,7 @@
     "build:all": "npm run build && npm run build:server",
     "start:server": "node dist-server/index.js",
     "migrate": "tsx server/src/db/migrateCli.ts",
-    "test:server": "tsx --test server/tests/api.test.ts",
+    "test:server": "tsx --test server/tests/*.test.ts",
     "preview": "vite preview"
   },
   "dependencies": {

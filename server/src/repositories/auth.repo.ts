@@ -137,3 +137,42 @@ export async function updateSessionActiveOrg(
 export async function deleteSessionById(db: SqlExecutor, sessionId: string): Promise<void> {
   await db.execute('DELETE FROM sessions WHERE id = $1', [sessionId]);
 }
+
+export async function updateUserPasswordHash(
+  db: SqlExecutor,
+  userId: string,
+  passwordHash: string
+): Promise<void> {
+  const now = new Date().toISOString();
+  await db.execute('UPDATE users SET password_hash = $1, updated_at = $2 WHERE id = $3', [
+    passwordHash,
+    now,
+    userId,
+  ]);
+}
+
+export async function deleteSessionsByUserId(
+  db: SqlExecutor,
+  userId: string,
+  exceptSessionId?: string
+): Promise<void> {
+  if (exceptSessionId) {
+    await db.execute('DELETE FROM sessions WHERE user_id = $1 AND id != $2', [
+      userId,
+      exceptSessionId,
+    ]);
+    return;
+  }
+  await db.execute('DELETE FROM sessions WHERE user_id = $1', [userId]);
+}
+
+export async function clearActiveOrgOnUserSessions(
+  db: SqlExecutor,
+  userId: string,
+  organizationId: string
+): Promise<void> {
+  await db.execute(
+    'UPDATE sessions SET active_organization_id = NULL WHERE user_id = $1 AND active_organization_id = $2',
+    [userId, organizationId]
+  );
+}

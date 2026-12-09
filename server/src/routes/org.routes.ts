@@ -13,6 +13,7 @@ import {
   getStudioBootstrap,
   listOrganizationMembers,
   listUserOrganizations,
+  removeOrganizationMember,
   saveOrganizationSettings,
   switchUserActiveOrganization,
 } from '../services/org.service.js';
@@ -64,6 +65,14 @@ export function createOrgRouter(db: DatabaseClient, requireAuth: RequestHandler)
     const input = parseWithSchema(upsertMemberSchema, req.body);
     const members = await addOrUpdateOrganizationMember(db, orgId, req.auth.user.id, input);
     res.status(201).json({ members });
+  });
+
+  router.delete('/:orgId/members/:userId', async (req, res) => {
+    if (!req.auth) throw new UnauthorizedError();
+    const orgId = String(req.params.orgId);
+    const userId = String(req.params.userId);
+    const members = await removeOrganizationMember(db, orgId, req.auth.user.id, userId);
+    res.json({ members });
   });
 
   router.get('/:orgId/studio', async (req, res) => {

@@ -2,7 +2,7 @@ import { useState } from 'react';
 import type { CourtMode, CourtTheme, PlayerId, RosterLabels } from '../../types/playbook';
 import { COURT_MODES, COURT_THEMES, PLAYER_IDS } from '../../constants/court';
 import { useStudioDisplay } from '../../context/StudioDisplayContext';
-import { SegmentedControl, ToggleSwitch } from '../ui';
+import { LockIcon, SegmentedControl, ToggleSwitch } from '../ui';
 import { CourtAppearancePanel } from './CourtAppearancePanel';
 import { AppThemePanel } from './AppThemePanel';
 
@@ -26,6 +26,7 @@ export interface DisplayOptionsPopoverProps {
   onToggleMirror: () => void;
   rosterLabels: RosterLabels;
   onUpdateRosterLabel: (id: PlayerId, label: string) => void;
+  canEdit?: boolean;
 }
 
 export function DisplayOptionsPopover({
@@ -35,6 +36,7 @@ export function DisplayOptionsPopover({
   onToggleMirror,
   rosterLabels,
   onUpdateRosterLabel,
+  canEdit = true,
 }: DisplayOptionsPopoverProps) {
   const [activeTab, setActiveTab] = useState<DisplayTab>('board');
   const {
@@ -82,15 +84,25 @@ export function DisplayOptionsPopover({
           onChangeUiAccent={setUiAccent}
         />
       ) : activeTab === 'court' ? (
-        <CourtAppearancePanel
-          appearance={courtAppearance.appearance}
-          onApplyPreset={(presetId) => courtAppearance.applyPreset(presetId, setCourtTheme)}
-          onUpdateColor={courtAppearance.updateColor}
-          onUpdateLogo={courtAppearance.updateLogo}
-          onUploadLogoImage={courtAppearance.uploadLogoImage}
-          onClearLogoImage={courtAppearance.clearLogoImage}
-          onResetAppearance={() => courtAppearance.resetAppearance(setCourtTheme)}
-        />
+        <div className="space-y-3">
+          {!canEdit && (
+            <div className="flex items-start gap-2 px-2.5 py-2 rounded-lg bg-subtle border border-hairline text-xs text-ink-muted">
+              <LockIcon className="w-3.5 h-3.5 shrink-0 mt-0.5 text-ink-muted" />
+              <span>Team court design is managed by coaches and owners.</span>
+            </div>
+          )}
+          <fieldset disabled={!canEdit} className={canEdit ? 'min-w-0' : 'min-w-0 opacity-60 pointer-events-none'}>
+            <CourtAppearancePanel
+              appearance={courtAppearance.appearance}
+              onApplyPreset={(presetId) => courtAppearance.applyPreset(presetId, setCourtTheme)}
+              onUpdateColor={courtAppearance.updateColor}
+              onUpdateLogo={courtAppearance.updateLogo}
+              onUploadLogoImage={courtAppearance.uploadLogoImage}
+              onClearLogoImage={courtAppearance.clearLogoImage}
+              onResetAppearance={() => courtAppearance.resetAppearance(setCourtTheme)}
+            />
+          </fieldset>
+        </div>
       ) : (
         <div className="space-y-3.5 sm:space-y-4">
           <div className="space-y-1.5">
@@ -139,11 +151,13 @@ export function DisplayOptionsPopover({
           <div className="pt-3 border-t border-hairline space-y-2">
             <div className="flex items-center justify-between">
               <span className="text-xs font-semibold text-ink-muted">Player labels</span>
-              {hasRosterNames ? (
+              {!canEdit ? (
+                <span className="text-xs text-ink-muted">Coach-managed</span>
+              ) : hasRosterNames ? (
                 <button
                   type="button"
                   onClick={handleClearRoster}
-                  className="text-xs font-medium text-accent-ink hover:underline"
+                  className="text-xs font-medium text-accent-ink hover:underline cursor-pointer"
                 >
                   Clear
                 </button>
@@ -158,10 +172,11 @@ export function DisplayOptionsPopover({
                   <input
                     type="text"
                     maxLength={10}
+                    disabled={!canEdit}
                     value={rosterLabels[id] || ''}
                     onChange={(e) => onUpdateRosterLabel(id, e.target.value)}
                     placeholder={['PG', 'SG', 'SF', 'PF', 'C'][id - 1]}
-                    className="w-full min-w-0 px-1 py-1.5 rounded-lg bg-subtle border border-hairline text-xs text-center font-medium text-ink placeholder:text-ink-muted hover:border-strong focus:bg-panel focus:border-accent transition-colors"
+                    className="w-full min-w-0 px-1 py-1.5 rounded-lg bg-subtle border border-hairline text-xs text-center font-medium text-ink placeholder:text-ink-muted hover:border-strong focus:bg-panel focus:border-accent transition-colors disabled:opacity-60 disabled:cursor-not-allowed"
                   />
                 </label>
               ))}

@@ -12,17 +12,16 @@ const baseProps = {
   'aria-hidden': true as const,
 };
 
-/** Minimal geometric half-court emblem for brand identity */
+/** Geometric negative-space half-court emblem (256x256 grid, 16px-safe cuts) */
 export function BrandEmblem({ className = 'w-6 h-6' }: IconProps) {
   return (
-    <svg className={className} viewBox="0 0 28 28" fill="none" aria-hidden="true">
-      <rect x="1.5" y="1.5" width="25" height="25" rx="6.5" fill="var(--accent)" />
-      {/* Baseline & paint lane */}
-      <rect x="10.25" y="6.5" width="7.5" height="9.25" rx="0.75" stroke="white" strokeWidth="1.75" />
-      {/* Three-point arc */}
-      <path d="M5.75 6.5V12.2C5.75 16.95 9.45 20.75 14 20.75C18.55 20.75 22.25 16.95 22.25 12.2V6.5" stroke="white" strokeWidth="1.75" strokeLinecap="round" />
-      {/* Rim dot */}
-      <circle cx="14" cy="10.25" r="1.45" fill="white" />
+    <svg className={className} viewBox="0 0 256 256" fill="none" aria-hidden="true">
+      <path
+        fill="var(--accent)"
+        fillRule="evenodd"
+        d="M56 16H200A40 40 0 0 1 240 56V200A40 40 0 0 1 200 240H56A40 40 0 0 1 16 200V56A40 40 0 0 1 56 16ZM52 52V136A76 76 0 0 0 204 136V52H180V136A52 52 0 0 1 76 136V52ZM96 52V144H160V52Z"
+      />
+      <circle cx="128" cy="96" r="14" fill="var(--accent)" />
     </svg>
   );
 }

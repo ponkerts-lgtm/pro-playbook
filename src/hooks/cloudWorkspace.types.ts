@@ -41,6 +41,8 @@ export interface CloudWorkspaceController {
   switchTeam: (orgId: string) => Promise<void>;
   loadMembers: () => Promise<void>;
   inviteMember: (email: string, role: OrgRole) => Promise<void>;
+  removeMember: (userId: string) => Promise<void>;
+  changePassword: (currentPassword: string, newPassword: string) => Promise<string>;
   syncSettings: (params: {
     courtTheme: CourtTheme;
     courtAppearance: CourtAppearance;

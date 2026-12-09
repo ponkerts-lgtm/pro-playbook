@@ -22,6 +22,7 @@ export interface CoachingSidebarProps {
   activeSequence: PlaySequence;
   currentStep: PlayStep;
   stepIndex: number;
+  canEdit?: boolean;
   onEditPlay: (play: Play) => void;
   onDeletePlay: (play: Play) => void;
   onEditCounter: (counter: CounterPlay) => void;
@@ -36,6 +37,7 @@ export function CoachingSidebar({
   activeSequence,
   currentStep,
   stepIndex,
+  canEdit = true,
   onEditPlay,
   onDeletePlay,
   onEditCounter,
@@ -82,6 +84,7 @@ export function CoachingSidebar({
               stepIndex={stepIndex}
               totalSteps={activeSequence.steps.length}
               activeCounter={activeCounter}
+              canEdit={canEdit}
               onEditPlay={onEditPlay}
               onDeletePlay={onDeletePlay}
               onEditCounter={onEditCounter}

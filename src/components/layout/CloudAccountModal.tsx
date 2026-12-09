@@ -27,6 +27,7 @@ export function CloudAccountModal({ isOpen, onClose, cloud, playbook }: CloudAcc
       {cloud.user ? (
         <TeamWorkspacePanel
           user={cloud.user}
+          session={cloud.session}
           organizations={cloud.organizations}
           activeOrg={cloud.activeOrg}
           members={cloud.members}
@@ -35,6 +36,8 @@ export function CloudAccountModal({ isOpen, onClose, cloud, playbook }: CloudAcc
           onCreateTeam={cloud.createTeam}
           onLoadMembers={cloud.loadMembers}
           onInviteMember={cloud.inviteMember}
+          onRemoveMember={cloud.removeMember}
+          onChangePassword={cloud.changePassword}
           onImportLocalToCloud={() =>
             cloud.importLocalToCloud({
               customPlays: playbook.customPlays,

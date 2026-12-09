@@ -13,6 +13,7 @@ export interface HeaderActionsMenuProps {
   onExportJson: () => void;
   onImportJson: (rawText: string) => void;
   onOpenShortcuts: () => void;
+  canEdit?: boolean;
 }
 
 export function HeaderActionsMenu({
@@ -20,6 +21,7 @@ export function HeaderActionsMenu({
   onExportJson,
   onImportJson,
   onOpenShortcuts,
+  canEdit = true,
 }: HeaderActionsMenuProps) {
   const fileInputRef = useRef<HTMLInputElement>(null);
   const { open, close, toggle, containerRef } = useDismissiblePopover();
@@ -81,18 +83,20 @@ export function HeaderActionsMenu({
             <DownloadIcon className="w-4 h-4 text-ink-muted" />
             <span>Export Playbook JSON</span>
           </button>
-          <button
-            type="button"
-            role="menuitem"
-            onClick={() => {
-              close();
-              fileInputRef.current?.click();
-            }}
-            className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium text-ink hover:bg-subtle flex items-center gap-2.5 transition-colors"
-          >
-            <UploadIcon className="w-4 h-4 text-ink-muted" />
-            <span>Import Playbook JSON</span>
-          </button>
+          {canEdit && (
+            <button
+              type="button"
+              role="menuitem"
+              onClick={() => {
+                close();
+                fileInputRef.current?.click();
+              }}
+              className="w-full px-3 py-2 rounded-lg text-left text-[13px] font-medium text-ink hover:bg-subtle flex items-center gap-2.5 transition-colors cursor-pointer"
+            >
+              <UploadIcon className="w-4 h-4 text-ink-muted" />
+              <span>Import Playbook JSON</span>
+            </button>
+          )}
 
           <div className="my-1 border-t border-hairline" />
 

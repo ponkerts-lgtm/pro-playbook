@@ -1,5 +1,8 @@
 import type { DryEraseStroke, StrokePoint } from '../types/playbook';
 
+export const MARKER_STROKE_WIDTH = 3.2;
+export const ERASER_STROKE_WIDTH = 26;
+
 export function getNormalizedCanvasPos(
   canvasEl: HTMLCanvasElement,
   evt: { clientX: number; clientY: number }
@@ -19,15 +22,19 @@ function drawSingleStroke(
 ): void {
   if (!stroke.points.length) return;
 
-  ctx.strokeStyle = stroke.color;
+  const isEraser = stroke.tool === 'eraser';
+  ctx.save();
+  ctx.globalCompositeOperation = isEraser ? 'destination-out' : 'source-over';
+  ctx.strokeStyle = isEraser ? '#000000' : stroke.color;
+  ctx.fillStyle = isEraser ? '#000000' : stroke.color;
   ctx.lineWidth = stroke.width;
   ctx.beginPath();
 
   if (stroke.points.length === 1) {
     const p = stroke.points[0];
-    ctx.fillStyle = stroke.color;
     ctx.arc(p.nx * width, p.ny * height, stroke.width / 2, 0, Math.PI * 2);
     ctx.fill();
+    ctx.restore();
     return;
   }
 
@@ -43,6 +50,7 @@ function drawSingleStroke(
   const last = stroke.points[stroke.points.length - 1];
   ctx.lineTo(last.nx * width, last.ny * height);
   ctx.stroke();
+  ctx.restore();
 }
 
 export function drawAllStrokesOnCanvas(

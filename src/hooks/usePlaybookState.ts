@@ -22,18 +22,19 @@ import {
 } from '../helpers/storage';
 import { getAllCountersForPlay, mirrorSequenceHorizontally } from '../helpers/playHelpers';
 import {
+  countPlaysByGroup,
+  filterPlays,
+  type FilterCounts,
+  type FilteredPlayEntry,
+} from '../helpers/playbookFilter';
+import {
   mergeImportedCounters,
   mergeImportedPlays,
   upsertCustomCounter,
   upsertCustomPlay,
 } from '../helpers/playbookMutations';
 
-export interface FilteredPlayEntry {
-  play: Play;
-  idx: number;
-}
-
-export type FilterCounts = Record<FilterGroup, number>;
+export type { FilterCounts, FilteredPlayEntry };
 
 export interface PlaybookController {
   allPlays: Play[];
@@ -41,6 +42,8 @@ export interface PlaybookController {
   counterId: string | null;
   filterGroup: FilterGroup;
   setFilterGroup: (group: FilterGroup) => void;
+  searchQuery: string;
+  setSearchQuery: (query: string) => void;
   mirrored: boolean;
   toggleMirrored: () => void;
   activeCourtMode: CourtMode;
@@ -80,6 +83,7 @@ export function usePlaybookState(showToast?: (msg: string) => void): PlaybookCon
   const [playIndex, setPlayIndex] = useState(0);
   const [counterId, setCounterId] = useState<string | null>(null);
   const [filterGroup, setFilterGroup] = useState<FilterGroup>('all');
+  const [searchQuery, setSearchQuery] = useState('');
   const [mirrored, setMirrored] = useState(false);
   const [courtModeOverride, setCourtModeOverride] = useState<CourtMode | null>(null);
 
@@ -105,22 +109,11 @@ export function usePlaybookState(showToast?: (msg: string) => void): PlaybookCon
   );
 
   const filteredPlays = useMemo<FilteredPlayEntry[]>(
-    () =>
-      allPlays
-        .map((play, idx) => ({ play, idx }))
-        .filter(({ play }) => filterGroup === 'all' || play.group === filterGroup),
-    [allPlays, filterGroup]
+    () => filterPlays(allPlays, filterGroup, searchQuery),
+    [allPlays, filterGroup, searchQuery]
   );
 
-  const filterCounts = useMemo<FilterCounts>(
-    () => ({
-      all: allPlays.length,
-      legendary: allPlays.filter((p) => p.group === 'legendary').length,
-      common: allPlays.filter((p) => p.group === 'common').length,
-      custom: allPlays.filter((p) => p.group === 'custom').length,
-    }),
-    [allPlays]
-  );
+  const filterCounts = useMemo<FilterCounts>(() => countPlaysByGroup(allPlays), [allPlays]);
 
   const selectPlay = useCallback((idx: number) => {
     setPlayIndex(idx);
@@ -269,6 +262,8 @@ export function usePlaybookState(showToast?: (msg: string) => void): PlaybookCon
     counterId,
     filterGroup,
     setFilterGroup,
+    searchQuery,
+    setSearchQuery,
     mirrored,
     toggleMirrored,
     activeCourtMode,

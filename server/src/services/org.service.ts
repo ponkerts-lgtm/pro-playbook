@@ -1,9 +1,15 @@
 import type { DatabaseClient, SqlExecutor } from '../db/types.js';
-import { ConflictError, ForbiddenError, NotFoundError } from '../lib/errors.js';
+import { BadRequestError, ConflictError, ForbiddenError, NotFoundError } from '../lib/errors.js';
 import { createUuidV7, slugifyOrgName } from '../lib/ids.js';
-import { findUserByEmail, updateSessionActiveOrg } from '../repositories/auth.repo.js';
+import {
+  clearActiveOrgOnUserSessions,
+  findUserByEmail,
+  updateSessionActiveOrg,
+} from '../repositories/auth.repo.js';
 import { listCountersByOrg } from '../repositories/counter.repo.js';
 import {
+  countOrganizationOwners,
+  deleteOrganizationMember,
   findMemberRole,
   findOrganizationSettings,
   insertDefaultSettings,
@@ -146,6 +152,33 @@ export async function addOrUpdateOrganizationMember(
     organizationId,
     userId: targetUser.id,
     role: input.role,
+  });
+
+  return listMembersForOrganization(db, organizationId);
+}
+
+export async function removeOrganizationMember(
+  db: DatabaseClient,
+  organizationId: string,
+  actorUserId: string,
+  targetUserId: string
+): Promise<OrganizationMemberRow[]> {
+  await requireOrgMembership(db, organizationId, actorUserId, ['owner']);
+
+  const targetRole = await findMemberRole(db, organizationId, targetUserId);
+  if (!targetRole) {
+    throw new NotFoundError('Team member not found');
+  }
+
+  await db.transaction(async (tx) => {
+    const ownerCount =
+      targetRole === 'owner' ? await countOrganizationOwners(tx, organizationId) : 2;
+    if (ownerCount <= 1) {
+      throw new BadRequestError('Cannot remove the last owner of a team workspace');
+    }
+
+    await deleteOrganizationMember(tx, organizationId, targetUserId);
+    await clearActiveOrgOnUserSessions(tx, targetUserId, organizationId);
   });
 
   return listMembersForOrganization(db, organizationId);

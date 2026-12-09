@@ -5,8 +5,11 @@ import { UnauthorizedError } from '../lib/errors.js';
 import { SESSION_COOKIE_NAME } from '../middleware/auth.middleware.js';
 import { createRateLimiter } from '../middleware/rateLimit.js';
 import {
+  changePasswordSchema,
+  forgotPasswordSchema,
   loginSchema,
   registerSchema,
+  resetPasswordSchema,
   updatePreferencesSchema,
 } from '../schemas/auth.schemas.js';
 import { parseWithSchema } from '../schemas/validate.js';
@@ -19,6 +22,11 @@ import {
   saveUserPreferences,
   type SessionPolicyConfig,
 } from '../services/auth.service.js';
+import {
+  changeUserPassword,
+  requestPasswordReset,
+  resetPasswordWithToken,
+} from '../services/passwordRecovery.service.js';
 
 function setSessionCookie(
   res: Response,
@@ -50,6 +58,15 @@ export function createAuthRouter(
     maxRequests: 25,
     message: 'Too many authentication attempts. Please try again in a few minutes.',
   });
+  const resetRateLimiter = createRateLimiter({
+    windowMs: 15 * 60_000,
+    maxRequests: 10,
+    message: 'Too many password recovery attempts. Please wait a few minutes and try again.',
+  });
+  const allowInlineResetCode =
+    config.ALLOW_INLINE_RESET_CODE !== undefined
+      ? config.ALLOW_INLINE_RESET_CODE
+      : config.NODE_ENV !== 'production';
   const policy: SessionPolicyConfig = {
     rememberTtlDays: config.SESSION_TTL_DAYS,
     shortTtlHours: config.SESSION_SHORT_TTL_HOURS,
@@ -115,6 +132,33 @@ export function createAuthRouter(
     const input = parseWithSchema(updatePreferencesSchema, req.body);
     const user = await saveUserPreferences(db, req.auth.user.id, input);
     res.json({ user });
+  });
+
+  router.post('/forgot-password', resetRateLimiter, async (req, res) => {
+    const input = parseWithSchema(forgotPasswordSchema, req.body);
+    const result = await requestPasswordReset(db, input, {
+      ttlMinutes: config.PASSWORD_RESET_TTL_MINUTES,
+      allowInlineCode: allowInlineResetCode,
+    });
+    res.json(result);
+  });
+
+  router.post('/reset-password', resetRateLimiter, async (req, res) => {
+    const input = parseWithSchema(resetPasswordSchema, req.body);
+    await resetPasswordWithToken(db, input);
+    res.clearCookie(SESSION_COOKIE_NAME, { path: '/' });
+    res.json({
+      message: 'Your password has been updated. Please sign in with your new password.',
+    });
+  });
+
+  router.post('/change-password', requireAuth, async (req, res) => {
+    if (!req.auth) throw new UnauthorizedError();
+    const input = parseWithSchema(changePasswordSchema, req.body);
+    await changeUserPassword(db, req.auth.user.id, req.auth.sessionId, input);
+    res.json({
+      message: 'Password updated. Other active sessions have been signed out.',
+    });
   });
 
   return router;

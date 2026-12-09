@@ -309,6 +309,11 @@
   touch-action: none;
 }
 
+.eraser-cursor {
+  cursor: none;
+  touch-action: none;
+}
+
 /* Responsive court frame sizing: fluid width on mobile/tablet, height-aware on desktop */
 .court-stage-frame {
   max-width: 680px;

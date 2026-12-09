@@ -71,10 +71,14 @@ export default function AuthenticatedStudio({
 
   const openStudio = useCallback(
     (kind: BuilderKind, editingItem: Play | CounterPlay | null = null) => {
+      if (!cloud.canEditTeam) {
+        showToast('Player accounts have view-only access.');
+        return;
+      }
       animation.stopPlayback();
       shell.openBuilder(kind, editingItem);
     },
-    [animation, shell]
+    [animation, cloud.canEditTeam, shell, showToast]
   );
 
   const handlePrintPlay = useCallback(() => {
@@ -96,6 +100,7 @@ export default function AuthenticatedStudio({
     onRestart: animation.restart,
     onToggleDefense: () => display.setShowDefense((prev) => !prev),
     onToggleDrawMode: dryErase.toggleDrawMode,
+    onToggleEraser: dryErase.toggleEraser,
     onTogglePresent: () => shell.setPresentMode((prev) => !prev),
     onEscape: shell.dismissAllOverlays,
   });
@@ -142,6 +147,7 @@ export default function AuthenticatedStudio({
           onOpenShortcuts={() => shell.setShortcutsOpen(true)}
           onOpenMobilePlaybook={() => shell.setMobilePlaybookOpen(true)}
           cloudLabel={cloud.activeOrg ? cloud.activeOrg.name : null}
+          canEdit={cloud.canEditTeam}
           onOpenCloudAccount={() => shell.setCloudModalOpen(true)}
         />
       )}
@@ -154,10 +160,13 @@ export default function AuthenticatedStudio({
             filterGroup={playbook.filterGroup}
             filterCounts={playbook.filterCounts}
             onFilterChange={playbook.setFilterGroup}
+            searchQuery={playbook.searchQuery}
+            onSearchChange={playbook.setSearchQuery}
             activePlayIndex={playbook.playIndex}
             customCountersByPlay={playbook.customCountersByPlay}
             onSelectPlay={playbook.selectPlay}
             onNewPlay={() => openStudio('play')}
+            canEdit={cloud.canEditTeam}
             mobileDrawerOpen={shell.mobilePlaybookOpen}
             onCloseMobileDrawer={() => shell.setMobilePlaybookOpen(false)}
           />
@@ -171,6 +180,7 @@ export default function AuthenticatedStudio({
           dryErase={dryErase}
           onAddCounter={() => openStudio('counter')}
           onOpenMobilePlaybook={() => shell.setMobilePlaybookOpen(true)}
+          canEdit={cloud.canEditTeam}
         />
 
         {!shell.presentMode && (
@@ -182,6 +192,7 @@ export default function AuthenticatedStudio({
             activeSequence={playbook.activeSequence}
             currentStep={animation.currentStep}
             stepIndex={animation.stepIndex}
+            canEdit={cloud.canEditTeam}
             onEditPlay={(play) => openStudio('play', play)}
             onDeletePlay={(play) => {
               playbook.deleteCustomPlay(play);
